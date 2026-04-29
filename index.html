@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="ANDAL – Automated Network for Data Acquisition and Logging. A real-time IoT monitoring dashboard powered by ESP32 and Google Sheets." />
+  <title>ANDAL – Real-time IoT Dashboard</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Chart.js Adapter for time scale -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- ========== LOADING OVERLAY ========== -->
+  <div id="loadingOverlay" class="loading-overlay" aria-live="polite">
+    <div class="loader-card">
+      <div class="loader-ring"></div>
+      <p class="loader-text">Loading sensor data<span class="dots"></span></p>
+    </div>
+  </div>
+
+  <!-- ========== HEADER ========== -->
+  <header class="site-header">
+    <div class="header-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="40" height="40" rx="10" fill="url(#brandGrad)" />
+          <path d="M10 28 L20 12 L30 28 Z" fill="white" opacity="0.9" />
+          <circle cx="20" cy="20" r="4" fill="white" opacity="0.6" />
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="40" y2="40">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#8b5cf6" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-title">ANDAL</h1>
+        <p class="brand-subtitle">Automated Network for Data Acquisition &amp; Logging</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="status-badge" id="statusBadge" aria-label="Connection status">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-label" id="statusLabel">Connecting…</span>
+      </div>
+      <div class="last-update" id="lastUpdate" aria-label="Last update time">–</div>
+      <button id="themeToggle" class="theme-btn" aria-label="Toggle light/dark theme" title="Switch theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========== MAIN CONTENT ========== -->
+  <main class="main-content">
+
+    <!-- ===== DATE & SUMMARY BAR ===== -->
+    <div class="summary-bar">
+      <div class="summary-date">
+        <span class="summary-label">📅 Today's Data</span>
+        <span class="summary-value" id="dateToday">–</span>
+      </div>
+      <div class="summary-count">
+        <span class="summary-label">📊 Total Readings</span>
+        <span class="summary-value" id="totalReadings">0</span>
+      </div>
+      <div class="summary-interval">
+        <span class="summary-label">⏱ Auto Refresh</span>
+        <span class="summary-value">Every 8 seconds</span>
+      </div>
+      <div class="summary-progress">
+        <span class="summary-label">🔄 Next Refresh</span>
+        <div class="refresh-bar-wrap">
+          <div class="refresh-bar-fill" id="refreshBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ERROR BANNER ===== -->
+    <div class="error-banner" id="errorBanner" role="alert" aria-hidden="true">
+      <span>⚠️</span>
+      <span id="errorMsg">Failed to fetch data. Please check your internet connection.</span>
+      <button class="error-close" id="errorClose" aria-label="Dismiss error">✕</button>
+    </div>
+
+    <!-- ===== GAUGE CARDS ===== -->
+    <section class="gauges-section" aria-label="Current sensor readings">
+      <h2 class="section-title">Live Readings</h2>
+      <div class="gauges-grid" id="gaugesGrid">
+
+        <!-- Temperature -->
+        <article class="gauge-card" id="card-temp" data-param="temp">
+          <div class="gauge-header">
+            <div class="gauge-icon temp-icon">🌡️</div>
+            <div class="gauge-meta">
+              <span class="gauge-name">Temperature</span>
+              <span class="gauge-unit">°C</span>
+            </div>
+          </div>
+          <div class="gauge-value-wrap">
+            <span class="gauge-value" id="val-temp">–</span>
+            <span class="gauge-unit-inline">°C</span>
+          </div>
+          <div class="gauge-bar-wrap" aria-label="Progress bar temperature">
+            <div class="gauge-bar-track">
+              <div class="gauge-bar-fill temp-fill" id="bar-temp" role="progressbar" aria-valuenow="0"
+                aria-valuemin="0" aria-valuemax="50"></div>
+            </div>
+            <div class="gauge-range">
+              <span>0°C</span><span>50°C</span>
+            </div>
+          </div>
+          <div class="gauge-stats">
+            <div class="stat-item">
+              <span class="stat-label">MIN</span>
+              <span class="stat-val" id="min-temp">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">MAX</span>
+              <span class="stat-val" id="max-temp">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">AVG</span>
+              <span class="stat-val" id="avg-temp">–</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Humidity -->
+        <article class="gauge-card" id="card-hum" data-param="hum">
+          <div class="gauge-header">
+            <div class="gauge-icon hum-icon">💧</div>
+            <div class="gauge-meta">
+              <span class="gauge-name">Humidity</span>
+              <span class="gauge-unit">%</span>
+            </div>
+          </div>
+          <div class="gauge-value-wrap">
+            <span class="gauge-value" id="val-hum">–</span>
+            <span class="gauge-unit-inline">%</span>
+          </div>
+          <div class="gauge-bar-wrap">
+            <div class="gauge-bar-track">
+              <div class="gauge-bar-fill hum-fill" id="bar-hum" role="progressbar" aria-valuenow="0"
+                aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+            <div class="gauge-range">
+              <span>0%</span><span>100%</span>
+            </div>
+          </div>
+          <div class="gauge-stats">
+            <div class="stat-item">
+              <span class="stat-label">MIN</span>
+              <span class="stat-val" id="min-hum">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">MAX</span>
+              <span class="stat-val" id="max-hum">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">AVG</span>
+              <span class="stat-val" id="avg-hum">–</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Volume -->
+        <article class="gauge-card" id="card-volume" data-param="volume">
+          <div class="gauge-header">
+            <div class="gauge-icon vol-icon">🫙</div>
+            <div class="gauge-meta">
+              <span class="gauge-name">Water Volume</span>
+              <span class="gauge-unit">m³</span>
+            </div>
+          </div>
+          <div class="gauge-value-wrap">
+            <span class="gauge-value" id="val-volume">–</span>
+            <span class="gauge-unit-inline">m³</span>
+          </div>
+          <div class="gauge-bar-wrap">
+            <div class="gauge-bar-track">
+              <div class="gauge-bar-fill vol-fill" id="bar-volume" role="progressbar" aria-valuenow="0"
+                aria-valuemin="0" aria-valuemax="10"></div>
+            </div>
+            <div class="gauge-range">
+              <span>0 m³</span><span>10 m³</span>
+            </div>
+          </div>
+          <div class="gauge-stats">
+            <div class="stat-item">
+              <span class="stat-label">MIN</span>
+              <span class="stat-val" id="min-volume">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">MAX</span>
+              <span class="stat-val" id="max-volume">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">AVG</span>
+              <span class="stat-val" id="avg-volume">–</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Level -->
+        <article class="gauge-card" id="card-level" data-param="level">
+          <div class="gauge-header">
+            <div class="gauge-icon level-icon">📏</div>
+            <div class="gauge-meta">
+              <span class="gauge-name">Water Level</span>
+              <span class="gauge-unit">%</span>
+            </div>
+          </div>
+          <div class="gauge-value-wrap">
+            <span class="gauge-value" id="val-level">–</span>
+            <span class="gauge-unit-inline">%</span>
+          </div>
+          <div class="gauge-bar-wrap">
+            <div class="gauge-bar-track">
+              <div class="gauge-bar-fill level-fill" id="bar-level" role="progressbar" aria-valuenow="0"
+                aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+            <div class="gauge-range">
+              <span>0%</span><span>100%</span>
+            </div>
+          </div>
+          <div class="gauge-stats">
+            <div class="stat-item">
+              <span class="stat-label">MIN</span>
+              <span class="stat-val" id="min-level">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">MAX</span>
+              <span class="stat-val" id="max-level">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">AVG</span>
+              <span class="stat-val" id="avg-level">–</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Flow Rate -->
+        <article class="gauge-card" id="card-debit" data-param="debit">
+          <div class="gauge-header">
+            <div class="gauge-icon debit-icon">🌊</div>
+            <div class="gauge-meta">
+              <span class="gauge-name">Flow Rate</span>
+              <span class="gauge-unit">m³/h</span>
+            </div>
+          </div>
+          <div class="gauge-value-wrap">
+            <span class="gauge-value" id="val-debit">–</span>
+            <span class="gauge-unit-inline">m³/h</span>
+          </div>
+          <div class="gauge-bar-wrap">
+            <div class="gauge-bar-track">
+              <div class="gauge-bar-fill debit-fill" id="bar-debit" role="progressbar" aria-valuenow="0"
+                aria-valuemin="0" aria-valuemax="50"></div>
+            </div>
+            <div class="gauge-range">
+              <span>0 m³/h</span><span>50 m³/h</span>
+            </div>
+          </div>
+          <div class="gauge-stats">
+            <div class="stat-item">
+              <span class="stat-label">MIN</span>
+              <span class="stat-val" id="min-debit">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">MAX</span>
+              <span class="stat-val" id="max-debit">–</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">AVG</span>
+              <span class="stat-val" id="avg-debit">–</span>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ===== CHARTS SECTION ===== -->
+    <section class="charts-section" aria-label="Data trend charts">
+      <div class="charts-header">
+        <h2 class="section-title">Today's Trend Charts</h2>
+        <div class="chart-tabs" role="tablist">
+          <button class="tab-btn active" id="tab-combined" role="tab" aria-selected="true"
+            aria-controls="panel-combined" data-tab="combined">Combined</button>
+          <button class="tab-btn" id="tab-separate" role="tab" aria-selected="false"
+            aria-controls="panel-separate" data-tab="separate">Individual</button>
+        </div>
+      </div>
+
+      <!-- Combined Chart -->
+      <div class="tab-panel active" id="panel-combined" role="tabpanel" aria-labelledby="tab-combined">
+        <div class="chart-wrap">
+          <canvas id="chartAll" aria-label="Combined chart of all parameters"></canvas>
+        </div>
+      </div>
+
+      <!-- Separate Charts -->
+      <div class="tab-panel" id="panel-separate" role="tabpanel" aria-labelledby="tab-separate">
+        <div class="separate-charts-grid">
+          <div class="chart-wrap chart-wrap--small">
+            <p class="chart-label temp-label">🌡️ Temperature (°C)</p>
+            <canvas id="chartTemp" aria-label="Temperature chart"></canvas>
+          </div>
+          <div class="chart-wrap chart-wrap--small">
+            <p class="chart-label hum-label">💧 Humidity (%)</p>
+            <canvas id="chartHum" aria-label="Humidity chart"></canvas>
+          </div>
+          <div class="chart-wrap chart-wrap--small">
+            <p class="chart-label vol-label">🫙 Water Volume (m³)</p>
+            <canvas id="chartVol" aria-label="Water volume chart"></canvas>
+          </div>
+          <div class="chart-wrap chart-wrap--small">
+            <p class="chart-label level-label">📏 Water Level (%)</p>
+            <canvas id="chartLevel" aria-label="Water level chart"></canvas>
+          </div>
+          <div class="chart-wrap chart-wrap--small">
+            <p class="chart-label debit-label">🌊 Flow Rate (m³/h)</p>
+            <canvas id="chartDebit" aria-label="Flow rate chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== HISTORY TABLE ===== -->
+    <section class="history-section" aria-label="Today's data history">
+      <div class="history-header">
+        <h2 class="section-title">Today's Data History</h2>
+        <div class="history-controls">
+          <input type="search" id="historySearch" placeholder="Search timestamp…" class="search-input"
+            aria-label="Search by timestamp" />
+          <span class="row-count" id="rowCount">0 entries</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="historyTable" aria-label="Sensor data history table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Timestamp</th>
+              <th scope="col" class="temp-col">🌡️ Temp (°C)</th>
+              <th scope="col" class="hum-col">💧 Humidity (%)</th>
+              <th scope="col" class="vol-col">🫙 Volume (m³)</th>
+              <th scope="col" class="level-col">📏 Level (%)</th>
+              <th scope="col" class="debit-col">🌊 Flow (m³/h)</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr>
+              <td colspan="7" class="empty-row">No data yet</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========== FOOTER ========== -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>© 2026 <strong>ANDAL</strong> – Automated Network for Data Acquisition and Logging</p>
+      <p class="footer-note">Powered by ESP32 + Google Sheets + Chart.js</p>
+      <p class="footer-credit">Created by <a href="https://www.linkedin.com/in/muhamad-adha-ismail" target="_blank" rel="noopener noreferrer" class="footer-link"><strong>Adha</strong></a>, an absolute learner</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+
+</html>

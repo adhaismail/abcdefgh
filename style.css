@@ -1,0 +1,882 @@
+/* ============================================================
+   ANDAL Dashboard – style.css
+   Minimalis · Elegan · Modern · Dark/Light Mode
+   ============================================================ */
+
+/* ---------- Google Fonts Import ---------- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+/* ============================================================
+   1. DESIGN TOKENS
+   ============================================================ */
+:root {
+  /* Parameter Colors */
+  --temp:   #3b82f6;   /* Biru */
+  --hum:    #06b6d4;   /* Cyan */
+  --vol:    #8b5cf6;   /* Ungu */
+  --level:  #22c55e;   /* Hijau */
+  --debit:  #f97316;   /* Orange */
+
+  /* Glow colors (lighter) */
+  --temp-glow:  #3b82f640;
+  --hum-glow:   #06b6d440;
+  --vol-glow:   #8b5cf640;
+  --level-glow: #22c55e40;
+  --debit-glow: #f9731640;
+
+  /* Transition */
+  --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Font */
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* ============================================================
+   2. DARK THEME (DEFAULT)
+   ============================================================ */
+[data-theme="dark"] {
+  --bg:           #0d0f1a;
+  --bg-surface:   #13172a;
+  --bg-card:      #1a1e35;
+  --bg-card-hover:#1f2440;
+  --border:       rgba(255,255,255,0.07);
+  --border-strong:rgba(255,255,255,0.14);
+  --text-primary: #f0f2ff;
+  --text-secondary:#8890b0;
+  --text-muted:   #4d5478;
+  --scrollbar-thumb: #2a3060;
+
+  --header-bg:    rgba(13,15,26,0.85);
+  --badge-bg:     rgba(255,255,255,0.06);
+  --tab-bg:       rgba(255,255,255,0.05);
+  --tab-active-bg:#3b82f6;
+  --table-stripe: rgba(255,255,255,0.03);
+  --shadow:       0 8px 32px rgba(0,0,0,0.5);
+  --shadow-sm:    0 2px 8px rgba(0,0,0,0.35);
+  --glow:         0 0 24px rgba(99,102,241,0.2);
+}
+
+/* ============================================================
+   3. LIGHT THEME
+   ============================================================ */
+[data-theme="light"] {
+  --bg:           #f1f5fb;
+  --bg-surface:   #e8eef8;
+  --bg-card:      #ffffff;
+  --bg-card-hover:#f7f9ff;
+  --border:       rgba(0,0,0,0.06);
+  --border-strong:rgba(0,0,0,0.12);
+  --text-primary: #0f1429;
+  --text-secondary:#5a6380;
+  --text-muted:   #9aa3c0;
+  --scrollbar-thumb: #c8d0e8;
+
+  --header-bg:    rgba(241,245,251,0.9);
+  --badge-bg:     rgba(0,0,0,0.05);
+  --tab-bg:       rgba(0,0,0,0.05);
+  --tab-active-bg:#3b82f6;
+  --table-stripe: rgba(0,0,0,0.025);
+  --shadow:       0 8px 32px rgba(0,0,0,0.1);
+  --shadow-sm:    0 2px 8px rgba(0,0,0,0.06);
+  --glow:         0 0 24px rgba(99,102,241,0.1);
+}
+
+/* ============================================================
+   4. RESET & BASE
+   ============================================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-family: var(--font);
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text-primary);
+  transition: background var(--transition), color var(--transition);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+
+/* ============================================================
+   5. LOADING OVERLAY
+   ============================================================ */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.loader-ring {
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--border-strong);
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loader-text {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.dots::after {
+  content: '';
+  animation: dots 1.5s steps(4, end) infinite;
+}
+@keyframes dots {
+  0%   { content: ''; }
+  25%  { content: '.'; }
+  50%  { content: '..'; }
+  75%  { content: '...'; }
+}
+
+/* ============================================================
+   6. HEADER
+   ============================================================ */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--header-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: background var(--transition);
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brand-icon svg {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.brand-subtitle {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  margin-top: 1px;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Status Badge */
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--badge-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background var(--transition);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: background 0.3s ease;
+  flex-shrink: 0;
+}
+
+.status-badge.online .status-dot {
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e80;
+  animation: pulse-dot 2s infinite;
+}
+
+.status-badge.error .status-dot { background: #ef4444; }
+.status-badge.online .status-label { color: #22c55e; }
+.status-badge.error .status-label { color: #ef4444; }
+
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 6px #22c55e80; }
+  50% { box-shadow: 0 0 12px #22c55ecc; }
+}
+
+.last-update {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  display: none;
+}
+
+@media (min-width: 768px) { .last-update { display: block; } }
+
+/* Theme Toggle Button */
+.theme-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--badge-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition), border-color var(--transition), transform 0.15s;
+}
+
+.theme-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+  transform: scale(1.08);
+}
+
+.theme-btn svg { width: 17px; height: 17px; }
+.icon-sun { display: none; }
+
+[data-theme="light"] .icon-moon { display: none; }
+[data-theme="light"] .icon-sun  { display: block; }
+
+/* ============================================================
+   7. MAIN LAYOUT
+   ============================================================ */
+.main-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+
+.section-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+  margin-bottom: 1.1rem;
+}
+
+/* ============================================================
+   8. SUMMARY BAR
+   ============================================================ */
+.summary-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  align-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.summary-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.summary-value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.refresh-bar-wrap {
+  width: 120px;
+  height: 6px;
+  background: var(--border-strong);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 0.4rem;
+}
+
+.refresh-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  border-radius: 3px;
+  transform-origin: left;
+  animation: countdown 8s linear infinite;
+}
+
+@keyframes countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* ============================================================
+   9. ERROR BANNER
+   ============================================================ */
+.error-banner {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 10px;
+  padding: 0.75rem 1.1rem;
+  display: none;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.875rem;
+  color: #f87171;
+}
+
+.error-banner.visible { display: flex; }
+.error-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: #f87171;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+.error-close:hover { opacity: 1; }
+
+/* ============================================================
+   10. GAUGES SECTION
+   ============================================================ */
+.gauges-section {}
+
+.gauges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+/* Gauge Card */
+.gauge-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition), border-color var(--transition),
+              transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.gauge-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+/* Colored top accent per parameter */
+.gauge-card[data-param="temp"]   { border-top: 3px solid var(--temp); }
+.gauge-card[data-param="hum"]    { border-top: 3px solid var(--hum); }
+.gauge-card[data-param="volume"] { border-top: 3px solid var(--vol); }
+.gauge-card[data-param="level"]  { border-top: 3px solid var(--level); }
+.gauge-card[data-param="debit"]  { border-top: 3px solid var(--debit); }
+
+.gauge-card--disabled { opacity: 0.65; }
+
+/* Gauge Header */
+.gauge-header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.gauge-icon {
+  font-size: 1.4rem;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.temp-icon   { background: var(--temp-glow); }
+.hum-icon    { background: var(--hum-glow); }
+.vol-icon    { background: var(--vol-glow); }
+.level-icon  { background: var(--level-glow); }
+.debit-icon  { background: var(--debit-glow); }
+
+.gauge-meta { display: flex; flex-direction: column; gap: 0.1rem; }
+.gauge-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+.gauge-unit { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; }
+
+/* Gauge Value */
+.gauge-value-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.gauge-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  transition: color 0.3s ease;
+}
+
+.gauge-card[data-param="temp"]   .gauge-value { color: var(--temp); }
+.gauge-card[data-param="hum"]    .gauge-value { color: var(--hum); }
+.gauge-card[data-param="volume"] .gauge-value { color: var(--vol); }
+.gauge-card[data-param="level"]  .gauge-value { color: var(--level); }
+.gauge-card[data-param="debit"]  .gauge-value { color: var(--debit); }
+
+.gauge-unit-inline {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Progress Bar */
+.gauge-bar-wrap { display: flex; flex-direction: column; gap: 0.35rem; }
+
+.gauge-bar-track {
+  height: 8px;
+  background: var(--border-strong);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.gauge-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+}
+
+/* Shimmer animation on bar */
+.gauge-bar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(200%); }
+}
+
+.temp-fill  { background: linear-gradient(90deg, #1d4ed8, var(--temp)); }
+.hum-fill   { background: linear-gradient(90deg, #0891b2, var(--hum)); }
+.vol-fill   { background: linear-gradient(90deg, #6d28d9, var(--vol)); }
+.level-fill { background: linear-gradient(90deg, #15803d, var(--level)); }
+.debit-fill { background: linear-gradient(90deg, #c2410c, var(--debit)); }
+
+.gauge-range {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Gauge Stats (Min/Max/Avg) */
+.gauge-stats {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0.3rem;
+  border-right: 1px solid var(--border);
+}
+
+.stat-item:last-child { border-right: none; }
+
+.stat-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.stat-val {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Coming Soon Badge */
+.coming-soon-badge {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  background: var(--debit-glow);
+  color: var(--debit);
+  border: 1px solid var(--debit);
+  border-radius: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.2rem 0.45rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   11. CHARTS SECTION
+   ============================================================ */
+.charts-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.charts-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.charts-header .section-title { margin-bottom: 0; }
+
+/* Tab buttons */
+.chart-tabs {
+  display: flex;
+  background: var(--tab-bg);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.tab-btn {
+  padding: 0.4rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  font-family: var(--font);
+}
+
+.tab-btn.active {
+  background: var(--tab-active-bg);
+  color: #fff;
+}
+
+/* Tab Panels */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.chart-wrap {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.chart-wrap canvas {
+  max-height: 320px;
+}
+
+/* Separate charts grid */
+.separate-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.chart-wrap--small canvas { max-height: 200px; }
+
+.chart-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.65rem;
+}
+
+.temp-label  { color: var(--temp); }
+.hum-label   { color: var(--hum); }
+.vol-label   { color: var(--vol); }
+.level-label { color: var(--level); }
+.debit-label { color: var(--debit); }
+
+/* ============================================================
+   12. HISTORY TABLE
+   ============================================================ */
+.history-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.history-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.history-header .section-title { margin-bottom: 0; }
+
+.history-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-family: var(--font);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 180px;
+}
+
+.search-input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+}
+
+.search-input::placeholder { color: var(--text-muted); }
+
+.row-count {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+
+thead th {
+  background: var(--bg-surface);
+  padding: 0.7rem 1rem;
+  text-align: left;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+
+tbody tr:last-child { border-bottom: none; }
+tbody tr:nth-child(even) { background: var(--table-stripe); }
+tbody tr:hover { background: var(--bg-card-hover); }
+
+tbody td {
+  padding: 0.65rem 1rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.temp-col  { color: var(--temp); }
+.hum-col   { color: var(--hum); }
+.vol-col   { color: var(--vol); }
+.level-col { color: var(--level); }
+.debit-col { color: var(--debit); }
+
+/* Column color for td */
+tbody td:nth-child(3) { color: var(--temp);  font-weight: 600; }
+tbody td:nth-child(4) { color: var(--hum);   font-weight: 600; }
+tbody td:nth-child(5) { color: var(--vol);   font-weight: 600; }
+tbody td:nth-child(6) { color: var(--level); font-weight: 600; }
+tbody td:nth-child(7) { color: var(--debit); font-weight: 600; }
+
+.empty-row {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 2rem 1rem !important;
+}
+
+/* ============================================================
+   13. FOOTER
+   ============================================================ */
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+}
+
+.footer-inner p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.footer-inner strong { color: var(--text-secondary); }
+
+.footer-credit {
+  margin-top: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.footer-link {
+  color: #6366f1;
+  text-decoration: none;
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.footer-link:hover {
+  color: #818cf8;
+  opacity: 0.9;
+  text-decoration: underline;
+}
+
+.footer-link strong {
+  color: inherit;
+  font-weight: 700;
+}
+
+/* ============================================================
+   14. RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  .site-header { padding: 0.65rem 1rem; }
+  .brand-subtitle { display: none; }
+  .main-content { padding: 1.25rem 0.9rem 2rem; }
+  .gauges-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+  .gauge-card { padding: 1rem; }
+  .gauge-value { font-size: 1.75rem; }
+  .summary-bar { gap: 0.75rem 1.5rem; }
+  .charts-section, .history-section { padding: 1.1rem; }
+  .search-input { width: 140px; }
+}
+
+@media (max-width: 380px) {
+  .gauges-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   15. UTILITY ANIMATIONS
+   ============================================================ */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.gauge-card { animation: fadeIn 0.4s ease both; }
+.gauge-card:nth-child(1) { animation-delay: 0.05s; }
+.gauge-card:nth-child(2) { animation-delay: 0.10s; }
+.gauge-card:nth-child(3) { animation-delay: 0.15s; }
+.gauge-card:nth-child(4) { animation-delay: 0.20s; }
+.gauge-card:nth-child(5) { animation-delay: 0.25s; }
+
+/* Value update flash */
+@keyframes flashUpdate {
+  0%   { opacity: 0.3; transform: scale(0.96); }
+  60%  { opacity: 1;   transform: scale(1.04); }
+  100% { opacity: 1;   transform: scale(1); }
+}
+
+.value-updated { animation: flashUpdate 0.5s ease; }
